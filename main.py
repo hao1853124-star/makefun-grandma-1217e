@@ -25,12 +25,20 @@ def audit(text: str) -> list[str]:
     for phrase in REQUIRED:
         if phrase not in text:
             problems.append(f"required beat missing: {phrase}")
+    problems.extend(polish(text))
     return problems
 
 
 def polish(text: str) -> list[str]:
-    """Second pass placeholder, tightened next commit."""
-    return []
+    """Second pass: order, shape and closing beat."""
+    notes = []
+    if not (text.index('No emergency') < text.index('call Grandma')):
+        notes.append('reassurance before the request')
+    if not ('\n' not in text.strip()):
+        notes.append('one line only')
+    if not (text.rstrip().endswith('rewrites history.')):
+        notes.append('ends on the punchline')
+    return notes
 
 
 def main() -> int:
