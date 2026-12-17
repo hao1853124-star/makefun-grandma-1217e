@@ -1,58 +1,64 @@
 #!/usr/bin/env python3
-"""Validator for grandma's one-line text.
+"""Ship grandma's one-line text.
 
-The line must sound like her (warm address, gentle
-mischief), land in one read, and stay inside 120 chars."""
+Reads the message kept beside this script, checks her warm
+address and gentle mischief survive in a single line, then
+copies it to the output folder for the family chat.
+"""
 
 import os
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ENTRY = HERE / "entry.txt"
-OUT = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-CAP = 120
-REQUIRED = ('No emergency',
-            'darling',
-            'Grandma',
-            'rewrites history')
+ROOT = Path(__file__).resolve().parent
+TEXT = ROOT / "entry.txt"
+DEST = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+LIMIT = 120
+MUST_SAY = ("No emergency", "darling", "Grandma",
+            "rewrites history")
 
 
-def audit(text: str) -> list[str]:
-    problems = []
-    if not 1 <= len(text) <= CAP:
-        problems.append(f"{len(text)} chars, cap is {CAP}")
-    for phrase in REQUIRED:
+def check(text):
+    """Collect every way the text could miss the brief."""
+    faults = []
+    if not text.strip():
+        faults.append("text is empty")
+    if len(text) > LIMIT:
+        faults.append(f"text runs {len(text)} chars, limit {LIMIT}")
+    for phrase in MUST_SAY:
         if phrase not in text:
-            problems.append(f"required beat missing: {phrase}")
-    problems.extend(polish(text))
-    return problems
+            faults.append(f"missing beat: {phrase}")
+    faults.extend(second_look(text))
+    return faults
 
 
-def polish(text: str) -> list[str]:
-    """Second pass: order, shape and closing beat."""
-    notes = []
-    if not (text.index('No emergency') < text.index('call Grandma')):
-        notes.append('reassurance before the request')
-    if not ('\n' not in text.strip()):
-        notes.append('one line only')
-    if not (text.rstrip().endswith('rewrites history.')):
-        notes.append('ends on the punchline')
-    return notes
+def second_look(text):
+    """Polish pass: reassure first, ask second, joke last."""
+    faults = []
+    if text.find("No emergency") > text.find("call Grandma"):
+        faults.append("reassure before asking for the call")
+    if "\n" in text.strip():
+        faults.append("grandma sends one line at a time")
+    if not text.rstrip().endswith("rewrites history."):
+        faults.append("end on Grandpa rewriting history")
+    if "beat Grandpa at cards" not in text:
+        faults.append("keep the card-game victory")
+    return faults
 
 
-def main() -> int:
-    text = ENTRY.read_text(encoding="utf-8")
-    problems = audit(text)
-    if problems:
-        raise SystemExit("entry rejected: " + "; ".join(problems))
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "entry.txt").write_text(text, encoding="utf-8")
-    if (OUT / "entry.txt").read_bytes() != ENTRY.read_bytes():
-        raise SystemExit("round-trip check failed: output bytes differ")
-    print(f"OK: {len(text)} chars -> {OUT / 'entry.txt'}")
+def run():
+    text = TEXT.read_text(encoding="utf-8")
+    faults = check(text)
+    if faults:
+        raise SystemExit("text refused: " + "; ".join(faults))
+    DEST.mkdir(parents=True, exist_ok=True)
+    target = DEST / "entry.txt"
+    target.write_text(text, encoding="utf-8")
+    if target.read_bytes() != TEXT.read_bytes():
+        raise SystemExit("copy differs from the text on disk")
+    print(f"grandma ready: {len(text)} chars at {target}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
